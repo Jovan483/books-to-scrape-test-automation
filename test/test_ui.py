@@ -2,27 +2,26 @@
 import requests
 from selenium.webdriver.chrome.webdriver import WebDriver
 from selenium.webdriver.common.by import By
+from pages.books_page import BooksPage
+
+
 def test_status_code():
     response=requests.get("https://books.toscrape.com/")
     assert response.status_code==200
 
 
 def test_homepage_displays_20_books(browser):
-    browser.get("https://books.toscrape.com/")
-    br_knjige=browser.find_elements(By.CSS_SELECTOR,".product_pod")
-    assert len(br_knjige)==20
+    books_page = BooksPage(browser)
+    books_page.open_homepage()
+    books=books_page.get_all_books()
+    assert len(books)==20
 
 
 def test_book_prices_match_database(browser, database_connection):
-    browser.get("https://books.toscrape.com/")
+    books_page = BooksPage(browser)
+    books_page.open_homepage()
 
-    prices_elements = browser.find_elements(By.CSS_SELECTOR, ".price_color")
-    all_prices = []
-
-    for price in prices_elements:
-        book_price = price.text.replace("£", "")
-        book_price = float(book_price)
-        all_prices.append(book_price)
+    website_prices = books_page.get_books_price()
 
     cursor = database_connection.cursor()
     cursor.execute("SELECT book_price FROM books")
@@ -35,19 +34,13 @@ def test_book_prices_match_database(browser, database_connection):
 
     cursor.close()
 
-    assert sorted(prices_from_db) == sorted(all_prices)
+    assert sorted(prices_from_db) == sorted(website_prices)
 
 
 def test_book_titles_match_database(browser, database_connection):
-    browser.get("https://books.toscrape.com/")
-
-    books = browser.find_elements(By.CSS_SELECTOR, ".product_pod")
-    website_titles = []
-
-    for book in books:
-        title = book.find_element(By.CSS_SELECTOR, "h3 a").get_attribute("title")
-
-        website_titles.append(title)
+    books_page=BooksPage(browser)
+    books_page.open_homepage()
+    web_titles=books_page.get_all_titles()
 
     cursor = database_connection.cursor()
     cursor.execute("SELECT book_title FROM books")
@@ -60,22 +53,18 @@ def test_book_titles_match_database(browser, database_connection):
 
     cursor.close()
 
-    assert sorted(titles_from_db) == sorted(website_titles)
+    assert sorted(titles_from_db) == sorted(web_titles)
 
 
 def test_book_titles_and_prices_match_database(browser, database_connection):
-    browser.get("https://books.toscrape.com/")
 
-    books = browser.find_elements(By.CSS_SELECTOR, ".product_pod")
-    website_books = {}
+    books_page=BooksPage(browser)
 
-    for book in books:
-        title = book.find_element(By.CSS_SELECTOR, "h3 a").get_attribute("title")
+    books_page.open_homepage()
 
-        price = book.find_element(By.CSS_SELECTOR, ".price_color").text
+    website_books=books_page.get_all_titles_and_prices()
 
-        price = float(price.replace("£", ""))
-        website_books[title] = price
+
 
     cursor = database_connection.cursor()
     cursor.execute("SELECT book_title, book_price FROM books")
@@ -95,9 +84,11 @@ def test_book_titles_and_prices_match_database(browser, database_connection):
 
 
 def test_all_books_are_visible(browser):
-    browser.get("https://books.toscrape.com/")
-    books=browser.find_elements(By.CSS_SELECTOR,".product_pod")
 
+    books_page=BooksPage(browser)
+    books_page.open_homepage()
+
+    books=books_page.get_all_books()
 
     for book in books:
         assert book.is_displayed()
@@ -118,64 +109,48 @@ def test_all_books_are_visible(browser):
 
 def test_book_details_match_homepage(browser):
 
-    browser.get("https://books.toscrape.com/")
-    books = browser.find_elements(By.CSS_SELECTOR, ".product_pod")
+    books_page=BooksPage(browser)
+    books_page.open_homepage()
 
-    all_titles= []
-    all_prices = []
-    all_links = []
 
-    for knjiga in books:
-
-        naslov = knjiga.find_element(By.CSS_SELECTOR, "h3 a").get_attribute("title")
-        all_titles.append(naslov)
-
-        cena = knjiga.find_element(By.CSS_SELECTOR, ".price_color").text
-        all_prices.append(cena)
-
-        href = knjiga.find_element(By.CSS_SELECTOR, "h3 a").get_attribute("href")
-        all_links.append(href)
+    all_titles= books_page.get_all_titles()
+    all_prices = books_page.get_books_price()
+    all_links = books_page.get_all_href()
 
     
-    for i in range(len(all_links)):
 
-        browser.get(all_links[i])
+    for i,link in enumerate(all_links):
 
-        
-        stvarni_naslov = browser.find_element(By.CSS_SELECTOR, "h1").text
-
-        assert all_titles[i] == stvarni_naslov
+        browser.get(link)
 
         
-        stvarna_cena = browser.find_element(By.CSS_SELECTOR, ".price_color").text
+        title_on_page = browser.find_element(By.CSS_SELECTOR, "h1").text
 
-        assert all_prices[i] == stvarna_cena
+        assert all_titles[i] == title_on_page
+
+        
+        real_price = browser.find_element(By.CSS_SELECTOR, ".price_color").text.replace("£","")
+        
+        assert all_prices[i] == float(real_price)
 
 
 def test_open_new_page(browser):
-    browser.get("https://books.toscrape.com/")
-    all_books_page1=browser.find_elements(By.CSS_SELECTOR,".product_pod")
-    next_button=browser.find_element(By.CSS_SELECTOR,"li.next a")
+    books_page=BooksPage(browser)
+    books_page.open_homepage()
+    
 
-    titles_page1 = []
-
-    for book in all_books_page1:
-        title = book.find_element(By.CSS_SELECTOR, "h3 a").get_attribute("title")
-        titles_page1.append(title)
-
-    next_button.click()
+    titles_page1 = books_page.get_all_titles()
+    books_page.get_new_page()
 
     assert "catalogue/page-2.html" in browser.current_url
 
-    all_books_page2=browser.find_elements(By.CSS_SELECTOR,".product_pod")
+    all_books_page2=books_page.get_all_books()
 
     assert len(all_books_page2)==20
 
     for book in all_books_page2:
         assert book.is_displayed()
 
-    titles_page2=[]
-    for book in all_books_page2:
-        title=book.find_element(By.CSS_SELECTOR,"h3 a").get_attribute("title")
-        titles_page2.append(title)
+    titles_page2= books_page.get_all_titles()
+    
     assert titles_page1!=titles_page2

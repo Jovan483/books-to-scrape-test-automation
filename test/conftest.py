@@ -5,6 +5,10 @@ import pytest
 from dotenv import load_dotenv
 from selenium import webdriver
 
+
+
+
+
 load_dotenv()
 
 @pytest.fixture
@@ -24,8 +28,9 @@ def database_connection():
 
 @pytest.fixture
 def browser():
+    
     driver = webdriver.Chrome()
-
+    
     yield driver
 
     driver.quit()

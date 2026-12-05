@@ -1,21 +1,35 @@
+import os
+from dotenv import load_dotenv
 import json
 import mysql.connector
-with open("proizvodi_i_cena.json","r", encoding="utf-8") as fajl:
-    podaci_iz_jsona=json.load(fajl)
-konekcija=mysql.connector.connect(
+load_dotenv()
+
+
+with open("products_and_prices.json","r", encoding="utf-8") as fajl:
+    data_from_json=json.load(fajl)
+connection=mysql.connector.connect(
     host="localhost",
     user="root",
-    password="1234",
-    database="knjizara",
-    ssl_disabled=True #prevazilazim windows gresku
+    password=os.getenv("DB_PASSWORD"),
+     
 )
-kursor=konekcija.cursor()
-upit="INSERT INTO  naslov(naslov_knjige,cena_knjige)  VALUES(%s,%s)"
+cursor=connection.cursor()
 
-podaci_za_bazu=[(knjiga["title: "],knjiga["cena: "]) for knjiga in podaci_iz_jsona]
-kursor.executemany(upit,podaci_za_bazu)
-konekcija.commit()
-kursor.close()
-konekcija.close()
+cursor.execute("CREATE DATABASE IF NOT EXISTS knjizara")
+cursor.execute("USE knjizara")
+cursor.execute("""
+    CREATE TABLE IF NOT EXISTS books (
+        book_title VARCHAR(255),
+        book_price DECIMAL(10, 2)
+    )
+""")
+
+query="INSERT INTO  books(book_title,book_price)  VALUES(%s,%s)"
+
+data_for_database=[(book["title"],book["cena"]) for book in data_from_json]
+cursor.executemany(query,data_for_database)
+connection.commit()
+cursor.close()
+connection.close()
 
     
