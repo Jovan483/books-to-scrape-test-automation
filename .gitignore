@@ -15,3 +15,5 @@ allure-report/
 # Virtual environment
 venv/
 .venv/
+
+report.html
