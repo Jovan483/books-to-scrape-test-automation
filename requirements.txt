@@ -4,3 +4,4 @@ mysql-connector-python
 pytest
 selenium
 python-dotenv
+pytest-html
