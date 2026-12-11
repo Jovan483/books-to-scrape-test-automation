@@ -26,6 +26,7 @@ The project combines web scraping, database operations, backend testing, UI auto
 | MySQL | Database storage |
 | MySQL Connector | Database connection |
 | Pytest | Test framework |
+| pytest-html | HTML test reporting |
 | Selenium WebDriver | UI automation |
 | Page Object Model | Test architecture |
 | python-dotenv | Environment variables |
@@ -168,6 +169,28 @@ python -m pytest test/test_ui.py -v
 | Negative Tests | 3 |
 | UI Tests | 8 |
 | **Total** | **16** |
+
+### Latest Test Execution
+
+| Result | Count |
+|---|---:|
+| Passed | 16 |
+| Failed | 0 |
+| Skipped | 0 |
+
+**Execution Time:** 42 seconds
+
+### HTML Test Report
+
+The project uses **pytest-html** to generate detailed HTML test reports.
+
+[View HTML Test Report](report.html)
+
+To generate a new report, run:
+
+```bash
+python -m pytest --html=report.html --self-contained-html
+```
 
 ### Latest Test Execution
 
