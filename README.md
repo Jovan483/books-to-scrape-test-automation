@@ -197,6 +197,9 @@ python -m pytest --html=report.html --self-contained-html
 ```text
 16 passed in 88.08s
 ```
+### Test Report Preview
+
+![Books Test Report](screenshots/html-report.png)
 
 <details>
 <summary>Additional project notes</summary>
